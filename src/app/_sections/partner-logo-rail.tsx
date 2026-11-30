@@ -20,7 +20,7 @@ export function PartnerLogoRail() {
       <div className={styles.top}>
         <h2 id="partner-logo-heading">
           <Link href={localizePath("/about", locale) + "#perjalanan"} className={styles.headingLink}>
-            {en ? "Companies and partners in our journey" : "Perusahaan dan mitra dalam perjalanan kami"}
+            {en ? "Some of the Organizations in Our Journey" : "Beberapa Organisasi yang Menjadi Bagian dari Perjalanan Kami"}
             <ArrowUpRight size={13} aria-hidden="true" />
           </Link>
         </h2>

@@ -23,6 +23,9 @@ type CatalogModule = {
   capacity: string | null;
   serviceBrand: string | null;
   notes: string | null;
+  coreCompetencies?: string[];
+  secondaryCompetencies?: string[];
+  specialProgram?: boolean;
   standardScope: string | null;
   deliverables: string | null;
 };
@@ -85,6 +88,9 @@ const COPY = {
     duration: "Durasi",
     capacity: "Kapasitas",
     brand: "Layanan terkait",
+    special: "Program Khusus",
+    core: "Kompetensi inti",
+    secondary: "Kompetensi pendukung",
     notes: "Catatan",
     close: "Tutup",
     footerTitle: "Belum menemukan yang tepat?",
@@ -136,6 +142,9 @@ const COPY = {
     duration: "Duration",
     capacity: "Capacity",
     brand: "Related service",
+    special: "Special Program",
+    core: "Core competencies",
+    secondary: "Supporting competencies",
     notes: "Notes",
     close: "Close",
     footerTitle: "Not seeing the right fit?",
@@ -269,7 +278,7 @@ export default function CatalogPageContent() {
       if (category !== "all" && category !== product.key) return false;
       if (!query) return true;
       return [product.name, categoryName(product), module.code, module.name, module.description, module.tagline, module.bestFor,
-        module.engagementFormat, module.serviceBrand, ...module.learningObjectives, ...module.contentOutline,
+        module.engagementFormat, module.serviceBrand, ...(module.coreCompetencies ?? []), ...(module.secondaryCompetencies ?? []), ...module.learningObjectives, ...module.contentOutline,
         ...module.outputs].some(matchesQuery);
     });
   }, [allItems, category, categoryName, locale, search, savedOnly, selected]);
@@ -415,6 +424,7 @@ export default function CatalogPageContent() {
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-10 pt-7 md:px-8">
           <span className="rounded-md bg-[#EFF4F9] px-2.5 py-1.5 text-[11px] font-semibold text-[#31557F]">{detailItem ? categoryName(detailItem.product) : ''}</span>
+          {activeModule.specialProgram && <span className="ml-2 rounded-md bg-[#FFF6E5] px-2.5 py-1.5 text-[11px] font-semibold text-[#854F12]">{copy.special}</span>}
           <h2 className="mt-5 text-2xl font-semibold leading-tight tracking-[-0.04em] text-[#142B46] md:text-3xl">{activeModule.name}</h2>
           {activeModule.tagline && <p className="mt-3 text-base leading-7 text-[#405773]">{activeModule.tagline}</p>}
           {activeModule.description && activeModule.description !== activeModule.tagline && <p className="mt-3 text-sm leading-7 text-[#62758A]">{activeModule.description}</p>}
@@ -423,6 +433,8 @@ export default function CatalogPageContent() {
             <DetailList title={copy.objectives} items={activeModule.learningObjectives.length ? activeModule.learningObjectives : activeModule.standardScope?.split("\n").filter(Boolean) || []} />
             <DetailList title={copy.content} items={activeModule.contentOutline} />
             <DetailList title={copy.outputs} items={activeModule.outputs.length ? activeModule.outputs : activeModule.deliverables?.split("\n").filter(Boolean) || []} />
+            <DetailList title={copy.core} items={activeModule.coreCompetencies ?? []} />
+            <DetailList title={copy.secondary} items={activeModule.secondaryCompetencies ?? []} />
             <div className="grid grid-cols-2 gap-x-5 gap-y-5 border-t border-[#E6EBF0] pt-6 text-sm">
               {([[copy.format, activeModule.engagementFormat], [copy.duration, activeModule.duration], [copy.capacity, activeModule.capacity], [copy.brand, activeModule.serviceBrand]] as const).filter(([, value]) => value).map(([label, value]) => <p key={label}><span className="block text-xs font-semibold text-[#52657A]">{label}</span><span className="mt-1 block leading-5 text-[#405773]">{value}</span></p>)}
             </div>

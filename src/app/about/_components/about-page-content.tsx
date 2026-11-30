@@ -77,13 +77,13 @@ const ABOUT_COPY = {
       "Organisasi yang kehilangan makna & nilai"
     ],
     journeyTag: "LEGACY & PERJALANAN",
-    journeyTitle: <>Berakar pada{" "}<span className="font-medium italic text-[#D9A441]">Pengembangan Manusia.</span></>,
-    journeyP1: <>BinaHub lahir sebagai <i>evolusi</i> dari{" "}<strong className="font-medium text-black/80">BDN (Bina Daya Nugraha)</strong>{" "}— spesialis pelatihan berbasis pengalaman yang telah berkiprah sejak tahun 2010 dan menjangkau lebih dari 10.000+ peserta dari 80+ organisasi, serta menjadi perwakilan resmi BSKSims, penyedia business simulations berbasis AI dan data-driven yang digunakan untuk pelatihan, asesmen, dan pengembangan SDM yang berbasiskan di Amerika.</>,
-    journeyP2: <>Sebagai kelanjutan strategis, BinaHub melangkah lebih jauh untuk mendampingi organisasi menghadapi era perubahan khususnya otomatisasi dan disrupsi kecerdasan buatan (AI) dalam satu ekosistem transformasi yang lebih komprehensif.</>,
+    journeyTitle: "Dari PT Bina Daya Nugraha ke BinaHub",
+    journeyP1: <>PT Binahub Solusi Transformasi (BinaHub) adalah perusahaan yang lahir dari evolusi perjalanan PT Bina Daya Nugraha (BDN), sebuah perusahaan spesialis pelatihan berbasis pengalaman yang telah berkiprah sejak 2010, menjangkau lebih dari 10.000 peserta dari 80+ organisasi, serta menjadi perwakilan resmi BSKSims, penyedia business simulations berbasis AI dan data-driven yang berbasis di Amerika Serikat.{' '}(<a href="https://binadaya.com" className="font-medium text-[#0B2C6B] underline underline-offset-2">binadaya.com</a>)</>,
+    journeyP2: "BinaHub membawa DNA, pengalaman, pengetahuan, kapabilitas, dan rekam jejak yang telah dibangun melalui perjalanan BDN, serta mengembangkannya ke dalam pendekatan yang lebih komprehensif dalam transformasi individu, tim, dan organisasi. Secara legal, BinaHub adalah perusahaan yang berbeda dari BDN. Namun, dari sisi perjalanan, pengalaman, dan fondasi kapabilitas, BinaHub berangkat dari legacy yang telah dibangun BDN dan hadir untuk mengembangkan legacy tersebut ke tahap berikutnya, dengan mengintegrasikan pengembangan manusia, penguatan organisasi, serta pemanfaatan sistem dan teknologi untuk menjawab tantangan dunia kerja yang terus berkembang.",
     journeyCta: "Perjalanan Kami",
     bdnCta: "Dari BDN ke BinaHub",
     proofEyebrow: "Rekam Jejak BDN",
-    proofTitle: "Pengalaman yang menjadi fondasi lahirnya BinaHub",
+    proofTitle: "Beberapa Organisasi yang Pernah Didampingi BDN",
     proofDesc: "Sebelum BinaHub hadir, kami telah mendampingi berbagai organisasi melalui PT Bina Daya Nugraha (BDN) sejak 2010. Pengalaman tersebut menjadi salah satu fondasi lahirnya BinaHub.",
     proofStats: [
       { value: "16+", label: "Tahun Pengalaman" },
@@ -122,13 +122,13 @@ const ABOUT_COPY = {
       "Organizations losing meaning and values"
     ],
     journeyTag: "LEGACY & JOURNEY",
-    journeyTitle: <>Rooted in{" "}<span className="font-medium italic text-[#D9A441]">Human Development.</span></>,
-    journeyP1: <>BinaHub was born as an <i>evolution</i> of{" "}<strong className="font-medium text-black/80">BDN (Bina Daya Nugraha)</strong>{" "}— an experience-based training specialist active since 2010, reaching more than 10,000 participants across 80+ organizations, and becoming an official representative of BSKSims, a US-based provider of AI and data-driven business simulations used for training, assessment, and human resource development.</>,
-    journeyP2: <>As a strategic continuation, BinaHub goes further in helping organizations face the era of change, especially automation and artificial intelligence disruption, within a more comprehensive transformation ecosystem.</>,
+    journeyTitle: "From PT Bina Daya Nugraha to BinaHub",
+    journeyP1: <>PT Binahub Solusi Transformasi (BinaHub) grew out of the work of PT Bina Daya Nugraha (BDN), an experiential training specialist active since 2010. BDN has reached more than 10,000 participants across 80+ organizations and is an official representative of BSKSims, a US-based provider of AI-powered, data-driven business simulations.{' '}(<a href="https://binadaya.com" className="font-medium text-[#0B2C6B] underline underline-offset-2">binadaya.com</a>)</>,
+    journeyP2: "BinaHub builds on BDN’s DNA, experience, knowledge, capabilities, and track record, extending them into a more comprehensive approach to individual, team, and organizational transformation. BinaHub and BDN are legally separate companies. BinaHub carries BDN’s legacy forward by combining people development, organizational development, and the use of systems and technology to meet the changing demands of work.",
     journeyCta: "Our Journey",
     bdnCta: "From BDN to BinaHub",
     proofEyebrow: "BDN Track Record",
-    proofTitle: "Experience that became the foundation for the birth of BinaHub",
+    proofTitle: "Some of the Organizations BDN Has Worked With",
     proofDesc: "Before BinaHub was established, our team accompanied diverse organizations through PT Bina Daya Nugraha (BDN) since 2010. That experience became one of the foundations for BinaHub.",
     proofStats: [
       { value: "16+", label: "Years of Experience" },
@@ -345,14 +345,7 @@ export default function AboutPage() {
                 {copy.journeyTitle}
               </h2>
 
-              {locale === "en" && (
-                <div className="mt-10 space-y-7 text-[15px] md:text-base text-black/68 font-light leading-[1.85]">
-                  <p>{copy.journeyP1}</p>
-                  <p>{copy.journeyP2}</p>
-                </div>
-              )}
-
-              <div className={`mt-10 space-y-7 text-[15px] md:text-base text-black/68 font-light leading-[1.85] ${locale === "en" ? "hidden" : ""}`}>
+              <div className="mt-10 space-y-7 text-[15px] md:text-base text-black/68 font-light leading-[1.85]">
                 <p>{copy.journeyP1}</p>
                 <p>{copy.journeyP2}</p>
               </div>
