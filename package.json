@@ -31,16 +31,19 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.3",
-    "minimatch": "11.0.1",
+    "minimatch": "11.0.10",
     "tailwindcss": "^4",
     "typescript": "^5"
   },
   "overrides": {
-    "minimatch": "11.0.1",
+    "minimatch": "$minimatch",
     "zod": "4.6.6",
     "source-map-js": "1.2.2",
     "js-yaml": "^4.3.2",
     "postcss": "^8.5.28",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.5",
+    "cross-spawn": "7.1.0",
+    "flatted": "3.5.0",
+    "hono": "4.13.23"
   }
 }
