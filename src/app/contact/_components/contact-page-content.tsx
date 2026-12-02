@@ -528,7 +528,7 @@ export default function ContactPage() {
                     </div>
 
                     
-                    <ReferralField locale={locale} consentCode={referralConsentCode}
+                    <ReferralField locale={locale}
                       onConsent={setReferralConsentCode} disabled={status === "loading"} booking />
 
                     {/* Legal consent note */}
