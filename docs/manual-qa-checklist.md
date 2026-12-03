@@ -45,14 +45,15 @@ Panduan ini dipakai untuk menguji kelancaran fitur website secara manual sebelum
 - Cek Supabase `contacts` atau tabel kontak yang digunakan endpoint.
 - Expected DB: data kontak masuk dan status awal benar.
 
-## 6. Chatbot Nara
+## 6. Chatbot Bina
 
 - Buka chatbot di mode ID dan tanya pertanyaan umum tentang layanan.
 - Expected: jawaban Bahasa Indonesia.
 - Buka mode EN dan tanya pertanyaan yang sama.
 - Expected: jawaban Bahasa Inggris.
-- Test lead capture: berikan nama dan email jika diminta.
-- Expected DB: session tersimpan di `chat_sessions`; lead tersimpan bila flow meminta email.
+- Lanjutkan dengan pertanyaan kedua dan buka tautan resmi yang diberikan.
+- Uji pertanyaan di luar BinaHub. Chat harus menjelaskan lingkup bantuannya.
+- Untuk konsultasi, chat mengarahkan pengunjung ke formulir kontak resmi. Percakapan tidak perlu meminta nama atau email.
 
 ## 7. BinaInsight Assessment
 

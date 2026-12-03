@@ -2,17 +2,33 @@
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageSquare, X, Send, User, Loader2 } from 'lucide-react';
+import { ArrowRight, MessageSquare, X, Send, User, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useLocale } from '@/i18n/use-locale';
 import { stripLocaleFromPathname } from '@/i18n/config';
 import { useLegalModal } from '@/components/legal';
 import { appApiUrl } from '@/lib/public-api';
+import { ProgramJourneyLink } from '@/components/program-journey-link';
 
-interface Message {
-  role: 'system' | 'user' | 'assistant';
-  content: string;
+type ChatLink = { label: string; href: string };
+type Message = { role: "user" | "assistant"; content: string; links?: ChatLink[] };
+type Session = { sessionId: string; sessionToken: string };
+type ChatResponse = Partial<Session> & { success: boolean; response?: string; links?: unknown; code?: string };
+
+function officialLinks(value: unknown): ChatLink[] {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, 3).flatMap(link => {
+    if (typeof link?.href !== "string" || typeof link.label !== "string" || !link.label.trim()) return [];
+    try {
+      const url = new URL(link.href);
+      if (!["https://binahub.id", "https://app.binahub.id", "https://journey.binahub.id"].includes(url.origin)
+        || url.username || url.password || url.search || url.pathname.startsWith("/admin")) return [];
+      return [{ href: url.href, label: link.label.slice(0, 100) }];
+    } catch {
+      return [];
+    }
+  });
 }
 
 export function ChatBot() {
@@ -21,22 +37,32 @@ export function ChatBot() {
   const locale = useLocale();
   const copy = useMemo(() => locale === 'en'
     ? ({
-        greeting: 'Hi! I am Bina, BinaHub Executive Concierge. How can I help with your business operations or people transformation needs?',
-        returning: (name: string, company: string, score: string) =>
-          `Welcome back, ${name}. I am Bina, BinaHub Executive Concierge. I have received the diagnostic summary for ${company} with an index score of ${score}/100. Before we discuss the most relevant strategic recommendations, may I confirm that this profile data is correct?`,
-        systemError: 'Sorry, my system is currently having trouble. Please try again in a moment.',
-        connectionError: 'Connection lost. Please check your network and try again.',
-        typing: 'Bina is typing...',
-        placeholder: 'Type your message here...',
+        greeting: "Hi, I’m Bina. Ask me about BinaHub’s programs, competencies, or diagnostics.",
+        systemError: "Your message could not be answered. Please try again in a moment.",
+        connectionError: "Connection lost. Please check your network and try again.",
+        limited: "You’ve reached the chat limit for now. Try again later or use the contact page.",
+        typing: "Bina is preparing an answer…",
+        placeholder: "Ask about BinaHub…",
+        suggestions: [
+          ["Individual diagnosis", "How do I start Individual Self Diagnostic?"],
+          ["Team diagnosis", "How do I start Team Diagnosis?"],
+          ["Program recommendations", "How do program recommendations work?"],
+          ["Signature Solutions", "What is the Signature Solutions catalog?"],
+        ],
       })
     : ({
-        greeting: 'Halo! Saya Bina, Executive Concierge BinaHub. Ada yang bisa saya bantu terkait operasional bisnis atau SDM perusahaan Anda?',
-        returning: (name: string, company: string, score: string) =>
-          `Selamat datang kembali, Bapak/Ibu ${name}. Saya Bina, Executive Concierge BinaHub. Saya telah menerima ringkasan laporan diagnostik untuk ${company} dengan skor indeks ${score}/100. Sebelum kita berdiskusi lebih dalam mengenai rekomendasi strategis yang sesuai, bolehkah saya mengonfirmasi apakah data profil ini sudah benar?`,
-        systemError: 'Maaf, sistem saya sedang mengalami gangguan. Silakan coba beberapa saat lagi.',
-        connectionError: 'Koneksi terputus. Mohon periksa jaringan Anda.',
-        typing: 'Bina sedang mengetik...',
-        placeholder: 'Ketik pesan Anda di sini...',
+        greeting: "Halo, saya Bina. Tanyakan program, kompetensi, atau diagnosis BinaHub.",
+        systemError: "Pesan Anda belum bisa dijawab. Silakan coba lagi.",
+        connectionError: "Koneksi terputus. Periksa jaringan Anda dan coba lagi.",
+        limited: "Batas chat sementara tercapai. Coba lagi nanti atau hubungi kami melalui halaman kontak.",
+        typing: "Bina sedang menyiapkan jawaban…",
+        placeholder: "Tanya tentang BinaHub…",
+        suggestions: [
+          ["Diagnosis individu", "Bagaimana cara mulai diagnosis individu?"],
+          ["Diagnosis tim", "Bagaimana cara mulai diagnosis tim?"],
+          ["Rekomendasi program", "Bagaimana cara mendapatkan rekomendasi program?"],
+          ["Signature Solutions", "Apa itu katalog Signature Solutions?"],
+        ],
       }), [locale]);
   const [isOpen, setIsOpen] = useState(false);
   const [heroPassed, setHeroPassed] = useState(false);
@@ -55,25 +81,14 @@ export function ChatBot() {
   ]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [sessionId, setSessionId] = useState<string | null>(null);
-  
-  const [assessmentInfo, setAssessmentInfo] = useState<{name: string, company: string, score: string} | null>(null);
-  
+  const session = useRef<Session | null>(null);
+  const sending = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     void Promise.resolve().then(() => {
-      setMessages((current) => {
-        if (
-          current.length === 1 &&
-          current[0].role === 'assistant' &&
-          current[0].content.includes('Executive Concierge')
-        ) {
-          return [{ role: 'assistant', content: copy.greeting }];
-        }
-
-        return current;
-      });
+      setMessages(current => current.length === 1 ? [{ role: "assistant", content: copy.greeting }] : current);
     });
   }, [copy.greeting]);
 
@@ -82,40 +97,21 @@ export function ChatBot() {
   };
 
   useEffect(() => {
-    // Check if URL has ?chat=open
-    const searchParams = new URLSearchParams(window.location.search);
-    if (searchParams.get('chat') === 'open') {
-      const name = searchParams.get('name');
-      const company = searchParams.get('company');
-      const score = searchParams.get('score');
-
-      void Promise.resolve().then(() => {
-        setIsOpen(true);
-
-        if (name && company) {
-          setAssessmentInfo({ name, company, score: score || '0' });
-          setMessages([{ role: 'assistant', content: copy.returning(name, company, score || '0') }]);
-        }
-      });
-
-      // Clean up the URL
-      const newUrl = window.location.pathname;
-      window.history.replaceState({}, '', newUrl);
-    }
-
-    // Hash change & click listener for #chatbot CTAs
-    if (window.location.hash === '#chatbot') {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("chat") === "open") {
+      for (const field of ["chat", "name", "company", "score"]) url.searchParams.delete(field);
+      window.history.replaceState(window.history.state, "", url);
       void Promise.resolve().then(() => setIsOpen(true));
-      window.history.replaceState(null, '', window.location.pathname);
     }
 
     const handleHashChange = () => {
-      if (window.location.hash === '#chatbot') {
+      if (window.location.hash === "#chatbot") {
         setIsOpen(true);
-        window.history.replaceState(null, '', window.location.pathname);
+        window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
       }
     };
-    window.addEventListener('hashchange', handleHashChange);
+    if (url.hash === "#chatbot") void Promise.resolve().then(handleHashChange);
+    window.addEventListener("hashchange", handleHashChange);
 
     const handleOpenChat = () => {
       setIsOpen(true);
@@ -123,8 +119,7 @@ export function ChatBot() {
     window.addEventListener('open-chatbot', handleOpenChat);
 
     const handleDocumentClick = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      const closestLink = target.closest('a');
+      const closestLink = e.target instanceof Element ? e.target.closest('a') : null;
       if (closestLink) {
         const href = closestLink.getAttribute('href');
         if (href === '#chatbot' || href === '/#chatbot' || href?.endsWith('#chatbot')) {
@@ -140,7 +135,7 @@ export function ChatBot() {
       window.removeEventListener('open-chatbot', handleOpenChat);
       document.removeEventListener('click', handleDocumentClick);
     };
-  }, [copy]);
+  }, []);
 
   useEffect(() => {
     if (isOpen) {
@@ -148,49 +143,53 @@ export function ChatBot() {
     }
   }, [messages, isOpen]);
 
-  const handleSend = async (e?: React.FormEvent) => {
-    e?.preventDefault();
-    if (!input.trim() || isLoading) return;
+  useEffect(() => {
+    if (isOpen) inputRef.current?.focus();
+  }, [isOpen]);
 
-    const userMessage = input.trim();
-    setInput('');
-    setMessages(prev => [...prev, { role: 'user', content: userMessage }]);
+  async function send(text: string) {
+    const question = text.trim();
+    if (!question || sending.current) return;
+    sending.current = true;
+    const history = messages.slice(1).slice(-8).map(({ role, content }) => ({ role, content }));
+    setInput("");
+    setMessages(previous => [...previous, { role: "user", content: question }]);
     setIsLoading(true);
 
-    try {
-      const response = await fetch(appApiUrl('/api/chat'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: userMessage,
-          sessionId: sessionId,
-          history: messages,
-          context: {
-            currentPath: window.location.pathname,
-            pageTitle: document.title,
-            locale,
-            assessment: assessmentInfo // Pass assessment context to AI
-          }
-        }),
+    const request = async () => {
+      const response = await fetch(appApiUrl("/api/chat"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(28_000),
+        body: JSON.stringify({ message: question, ...session.current,
+          ...(session.current ? {} : { history }), context: { locale } }),
       });
-
-      const data = await response.json();
-      
-      if (data.success) {
-        setMessages(prev => [...prev, { role: 'assistant', content: data.response }]);
-        if (data.sessionId && !sessionId) {
-          setSessionId(data.sessionId);
+      const data: ChatResponse = await response.json();
+      return { response, data };
+    };
+    try {
+      let result = await request();
+      if (result.response.status === 403 && result.data.code === "CHAT_SESSION_INVALID" && session.current) {
+        session.current = null;
+        result = await request();
+      }
+      const { response, data } = result;
+      if (response.ok && data.success && typeof data.response === "string") {
+        const content = data.response;
+        if (data.sessionId && data.sessionToken) {
+          session.current = { sessionId: data.sessionId, sessionToken: data.sessionToken };
         }
+        setMessages(previous => [...previous, { role: "assistant", content, links: officialLinks(data.links) }]);
       } else {
-        setMessages(prev => [...prev, { role: 'assistant', content: copy.systemError }]);
-        setIsLoading(false);
+        setMessages(previous => [...previous, { role: "assistant", content: response.status === 429 ? copy.limited : copy.systemError }]);
       }
     } catch {
-      setMessages(prev => [...prev, { role: 'assistant', content: copy.connectionError }]);
+      setMessages(previous => [...previous, { role: "assistant", content: copy.connectionError }]);
     } finally {
+      sending.current = false;
       setIsLoading(false);
     }
-  };
+  }
 
   const closeChat = () => {
     setIsOpen(false);
@@ -230,7 +229,7 @@ export function ChatBot() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="fixed bottom-6 right-6 z-50 flex h-[600px] max-h-[80vh] w-[calc(100vw-32px)] flex-col overflow-hidden rounded-[16px] border border-black/5 bg-white shadow-[0_24px_76px_-48px_rgba(11,44,107,0.48)] sm:w-[400px]"
+            className="fixed inset-x-4 bottom-6 z-50 flex h-[600px] max-h-[80dvh] flex-col overflow-hidden rounded-[16px] border border-black/5 bg-white shadow-[0_24px_76px_-48px_rgba(11,44,107,0.48)] sm:left-auto sm:right-6 sm:w-[400px]"
           >
             {/* Header */}
             <div className="bg-[#0B2C6B] p-4 flex items-center justify-between relative overflow-hidden">
@@ -261,9 +260,8 @@ export function ChatBot() {
             </div>
 
             {/* Messages Area */}
-            <div className="flex-1 overflow-y-auto p-4 bg-[#F5F7FA] flex flex-col gap-4">
+            <div role="log" aria-live="polite" className="flex-1 overflow-y-auto p-4 bg-[#F5F7FA] flex flex-col gap-4">
               {messages.map((msg, idx) => {
-                if (msg.role === 'system') return null;
                 const isBot = msg.role === 'assistant';
                 return (
                   <motion.div 
@@ -287,16 +285,31 @@ export function ChatBot() {
                         </div>
                       )}
                     </div>
-                    <div className={`rounded-[12px] p-3 text-sm leading-relaxed ${
+                    <div className={`min-w-0 rounded-[12px] p-3 text-sm leading-relaxed ${
                       isBot 
                         ? 'bg-white border border-black/5 text-[#4A4C54] rounded-tl-sm' 
                         : 'bg-[#0B2C6B] text-white rounded-tr-sm'
                     }`}>
-                      {msg.content}
+                      <p className="whitespace-pre-line break-words">{msg.content}</p>
+                      {msg.links?.length ? <ul className="mt-3 space-y-1">
+                        {msg.links.map(link => <li key={link.href}>
+                          <ProgramJourneyLink href={link.href} className="inline-flex min-h-10 items-center gap-2 rounded-md bg-[#EEF3FA] px-2.5 py-1.5 font-semibold text-[#0B2C6B] hover:bg-[#E3EBF8] focus-visible:outline-2 focus-visible:outline-[#0B2C6B]">
+                            {link.label}<ArrowRight size={14} aria-hidden="true" className="shrink-0" />
+                          </ProgramJourneyLink>
+                        </li>)}
+                      </ul> : null}
                     </div>
                   </motion.div>
                 );
               })}
+              {messages.length === 1 && (
+                <ul className="grid grid-cols-2 gap-2">
+                  {copy.suggestions.map(([label, question]) => <li key={label}>
+                    <button type="button" className="min-h-11 w-full rounded-md border border-[#D4DEEC] bg-white px-2 py-1.5 text-left text-xs font-semibold leading-4 text-[#0B2C6B] hover:bg-[#EAF0F8] focus-visible:outline-2 focus-visible:outline-[#0B2C6B]"
+                      onClick={() => void send(question)}>{label}</button>
+                  </li>)}
+                </ul>
+              )}
               {isLoading && (
                 <div className="flex gap-3 max-w-[85%] self-start">
                   <div className="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center overflow-hidden border border-black/5 relative">
@@ -319,9 +332,11 @@ export function ChatBot() {
 
             {/* Input Area */}
             <div className="p-4 bg-white border-t border-black/5">
-              <form onSubmit={handleSend} className="relative flex items-center">
+              <form onSubmit={event => { event.preventDefault(); void send(input); }} className="relative flex items-center">
                 <input
+                  ref={inputRef}
                   type="text"
+                  maxLength={2000}
                   aria-label={locale === 'en' ? 'Message to Bina' : 'Pesan untuk Bina'}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
