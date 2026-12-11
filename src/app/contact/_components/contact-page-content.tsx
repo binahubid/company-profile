@@ -211,7 +211,7 @@ export default function ContactPage() {
         ?.split(",")
         .map((value) => value.trim())
         .filter(Boolean) || [];
-      await ensureReferralCapture();
+      const capturedReferralCode = await ensureReferralCapture();
       const response = await fetch(appApiUrl("/api/contact"), {
         credentials: "include",
         method: "POST",
@@ -220,7 +220,7 @@ export default function ContactPage() {
           ...formData,
           moduleCodes,
           journeyId: readInboundJourneyId(),
-          referralConsentCode,
+          referralConsentCode: capturedReferralCode ?? referralConsentCode,
           attribution: readPageAttribution(window.location.href, document.referrer),
           locale,
         }),
