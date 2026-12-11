@@ -1,5 +1,14 @@
 .carousel{--hero-heading:#071a33;--hero-description:#30405c;--hero-gold-text:#ad7415;--hero-line:#c9d3e3;width:100%;min-width:0;text-align:center}
 .panels{display:grid;min-width:0}
+@media(prefers-reduced-motion:no-preference){
+  .carousel[data-swipe-hint=true] [data-mobile-hero-deck],
+  .carousel[data-swipe-hint=true] .panels{animation:hero-swipe-hint .76s ease-in-out both}
+  @keyframes hero-swipe-hint{
+    0%,100%{transform:translateX(0)}
+    45%{transform:translateX(-18px)}
+    72%{transform:translateX(3px)}
+  }
+}
 .slide{grid-area:1/1;min-width:0;display:flex;flex-direction:column;align-items:center;visibility:hidden;opacity:0;pointer-events:none;transition:opacity 220ms ease-out}
 .slide[data-active=true]{visibility:visible;opacity:1;pointer-events:auto}
 .title{max-width:560px;min-width:0;overflow-wrap:break-word;font-size:clamp(1.75rem,7vw,2.5rem);line-height:1.1;letter-spacing:-.025em;text-wrap:balance;font-weight:400;color:var(--hero-heading)}

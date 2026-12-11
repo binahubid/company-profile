@@ -23,9 +23,26 @@ export function HeroMessageCarousel({active,mobile,playing,onPlayingChange,onAct
  const selectors=mobile?(locale==='en'?['Your needs','Competencies','Your program','Diagnostics']:['Kebutuhan','Kompetensi','Program','Diagnosis']):text.slides.map(slide=>slide.label);
  const id=useId(),root=useRef<HTMLElement>(null);
  const [hovered,setHovered]=useState(false);
+ const interacted=useRef(false);
+ const [showSwipeHint,setShowSwipeHint]=useState(false);
  const [visible,setVisible]=useState(true),[announcement,setAnnouncement]=useState('');
  const canRotate=playing&&!reduced&&!hovered&&visible;
  useEffect(()=>{onMotionStateChange(canRotate);},[canRotate,onMotionStateChange]);
+ useEffect(()=>{
+  const key='binahub-hero-swipe-hint-v1';
+  if(reduced||!visible||interacted.current)return;
+  try{if(localStorage.getItem(key))return;}catch{return;}
+  const timer=window.setTimeout(()=>{
+   if(interacted.current||document.visibilityState!=='visible')return;
+   try{localStorage.setItem(key,'1');}catch{return;}
+   setShowSwipeHint(true);
+  },1400);
+  return()=>window.clearTimeout(timer);
+ },[reduced,visible]);
+ function dismissSwipeHint(){
+  interacted.current=true;
+  setShowSwipeHint(false);
+ }
  useEffect(()=>{
   const element=root.current?.closest('#home-hero')??root.current;if(!element)return;
   const checkPage=()=>setVisible(document.visibilityState==='visible'&&element.getBoundingClientRect().bottom>0&&element.getBoundingClientRect().top<window.innerHeight);
@@ -50,8 +67,9 @@ export function HeroMessageCarousel({active,mobile,playing,onPlayingChange,onAct
  function select(index:number){onPlayingChange(false);onActiveChange(index);setAnnouncement(`${index+1} / ${count}: ${selectors[index]}`);}
  return <section ref={root} className={styles.carousel} data-auto-rotating={canRotate} data-rotation-status={reduced?'manual':!visible?'offscreen':hovered?'hover':!playing?'stopped':'running'} aria-label={text.label} aria-roledescription="carousel"
   onPointerEnter={event=>{if(event.pointerType==='mouse')setHovered(true);}}
-  onPointerLeave={()=>setHovered(false)} onPointerDown={event=>{if(event.pointerType!=='mouse'&&!(event.target as HTMLElement).closest('[data-rotation-control]'))onPlayingChange(false);}}
-  onFocusCapture={event=>{const target=event.target as HTMLElement;if(!target.closest('[data-rotation-control]')||target.matches(':focus-visible'))onPlayingChange(false);}}>
+  data-swipe-hint={showSwipeHint&&!reduced} onAnimationEnd={()=>setShowSwipeHint(false)}
+  onPointerLeave={()=>setHovered(false)} onPointerDown={event=>{dismissSwipeHint();if(event.pointerType!=='mouse'&&!(event.target as HTMLElement).closest('[data-rotation-control]'))onPlayingChange(false);}}
+  onFocusCapture={event=>{dismissSwipeHint();const target=event.target as HTMLElement;if(!target.closest('[data-rotation-control]')||target.matches(':focus-visible'))onPlayingChange(false);}}>
   <MobileHeroDeck active={mobile?index:0} onSelect={select}/>
   <div className={styles.panels} aria-live="off">{text.slides.map((slide,index)=>{
    const Heading=index===0?'h1':'h2';

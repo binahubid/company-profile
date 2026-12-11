@@ -1,7 +1,7 @@
 import { appApiUrl as endpoint } from "@/lib/public-api";
 import { readInboundJourneyId as journey } from "@/lib/inbound-journey";
 
-const codePattern = /^BH-[A-F0-9]{10}$/;
+const codePattern = /^(?:BH-[A-F0-9]{10}|[2-9A-HJ-NP-Z]{6})$/;
 export type ReferralContext = { code: string; method: "link" | "manual"; expiresAt: string };
 type ContextReply = { context: ReferralContext | null; bookingAvailable: boolean };
 type CaptureReply = { data?: ContextReply; error?: "invalid" | "unavailable" };
