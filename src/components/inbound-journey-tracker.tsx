@@ -5,8 +5,8 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { recordInboundJourneyEvent } from "@/lib/inbound-journey";
 
 function eventForPath(pathname: string) {
-  if (/(^|\/)pricing$/.test(pathname)) return "catalog_view" as const;
-  if (/(^|\/)contact$/.test(pathname)) return "inquiry_started" as const;
+  if (/(^|\/)pricing\/?$/.test(pathname)) return "catalog_view" as const;
+  if (/(^|\/)contact\/?$/.test(pathname)) return "inquiry_started" as const;
   return "landing_view" as const;
 }
 

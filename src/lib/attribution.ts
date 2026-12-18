@@ -1,3 +1,5 @@
+import { detectReferral } from "./inbound-referral";
+
 const TRACKING_KEYS = [
   "utm_source",
   "utm_medium",
@@ -22,15 +24,17 @@ function locationWithoutQuery(value: string) {
 
 function clean(value: string | null, maxLength: number) {
   const trimmed = value?.trim();
-  return trimmed ? trimmed.slice(0, maxLength) : undefined;
+  return trimmed && !/@|[\r\n]|https?:\/\/|(?:access_token|api_key|secret)=/i.test(trimmed) ? trimmed.slice(0, maxLength) : undefined;
 }
 
 export function readPageAttribution(currentUrl: string, referrer: string) {
   const current = new URL(currentUrl);
   const explicitSource = clean(current.searchParams.get("source"), 200);
+  const explicitUtm = clean(current.searchParams.get("utm_source"), 200);
+  const inferred = detectReferral(explicitUtm || (explicitSource === "program" ? undefined : explicitSource), referrer);
   const attribution = {
-    utmSource: clean(current.searchParams.get("utm_source"), 200) || (explicitSource === "program" ? undefined : explicitSource),
-    utmMedium: clean(current.searchParams.get("utm_medium"), 200),
+    utmSource: inferred?.source || explicitUtm || (explicitSource === "program" ? undefined : explicitSource),
+    utmMedium: clean(current.searchParams.get("utm_medium"), 200) || inferred?.medium,
     utmCampaign: clean(current.searchParams.get("utm_campaign"), 300),
     utmContent: clean(current.searchParams.get("utm_content"), 300),
     utmTerm: clean(current.searchParams.get("utm_term"), 300),
